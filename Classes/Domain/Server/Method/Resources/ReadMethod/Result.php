@@ -23,11 +23,12 @@ class Result implements \JsonSerializable
     }
 
     /**
-     * @return array{contents: Resource[]}
+     * @return array<string, mixed>
      */
     public function jsonSerialize(): array
     {
         $data = [
+            'resultType' => 'complete',
             'contents' => $this->resources
         ];
 

@@ -5,6 +5,7 @@ SJS:
         # configuration for the default server
         mcp:
           capabilities:
+            extensions: {}
             resources:
               listChanged: false
               subscribe: false

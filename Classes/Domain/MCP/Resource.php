@@ -106,15 +106,15 @@ class Resource implements \JsonSerializable
             $data['mimeType'] = $this->mimeType;
         }
 
-        if ($this->size) {
+        if ($this->size !== null) {
             $data['size'] = $this->size;
         }
 
-        if ($this->text) {
+        if ($this->text !== null) {
             $data['text'] = $this->text;
         }
 
-        if ($this->blob) {
+        if ($this->blob !== null) {
             $data['blob'] = $this->blob;
         }
 

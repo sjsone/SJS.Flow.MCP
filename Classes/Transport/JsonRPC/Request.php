@@ -38,8 +38,10 @@ class Request
         $params = $data['params'] ?? null;
 
         $meta = null;
-        if (isset($data['_meta']) && \is_array($data['_meta'])) {
-            $meta = Meta::fromArray($data['_meta']);
+        $metaData = \is_array($params) ? ($params['_meta'] ?? $data['_meta'] ?? null) : ($data['_meta'] ?? null);
+        if (\is_array($metaData)) {
+            /** @var array<string, mixed> $metaData */
+            $meta = Meta::fromArray($metaData);
         }
 
         return new self(

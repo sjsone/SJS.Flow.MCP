@@ -21,19 +21,16 @@ use SJS\Flow\MCP\Domain\Protocol;
 #[Flow\Proxy(false)]
 class DiscoverMethod
 {
-    public static function handle(DiscoverRequest $discoverRequest): string
+    /** @param array<string, mixed> $capabilities */
+    public static function handle(DiscoverRequest $discoverRequest, array $capabilities): string
     {
+        if ($discoverRequest->id === null) {
+            throw new \InvalidArgumentException('id in request is null');
+        }
         $response = new Response($discoverRequest->id);
 
         return $response->result(new Result(
-            capabilities: [
-                "resources" => [
-                    "listChanged" => false,
-                    "subscribe" => false,
-                ],
-                "completions" => (object) [],
-                "tools" => (object) [],
-            ],
+            capabilities: $capabilities,
             protocolVersion: Protocol\Version::MCP_2026_07_28->value,
             serverInfo: [
                 "name" => "Neos MCP",

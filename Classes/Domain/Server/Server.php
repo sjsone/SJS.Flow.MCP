@@ -13,7 +13,10 @@ use SJS\Flow\MCP\Domain\Connection\ServerContext;
 use SJS\Flow\MCP\Domain\MCP\Completion;
 use SJS\Flow\MCP\Domain\Server\Method;
 use SJS\Flow\MCP\Domain\Server\Server\Configuration;
+use SJS\Flow\MCP\Extension\ExtensionInterface;
+use SJS\Flow\MCP\Extension\SupportedExtension;
 use SJS\Flow\MCP\FeatureSet\FeatureSetInterface;
+use SJS\Flow\MCP\FeatureSet\SkillsFeatureSetInterface;
 use SJS\Flow\MCP\Transport\JsonRPC;
 use SJS\Flow\MCP\Transport\JsonRPC\ErrorCode;
 use SJS\Flow\MCP\Transport\JsonRPC\Response;
@@ -26,6 +29,9 @@ class Server
      */
     protected array $featureSets = [];
 
+    /** @var array<string, \stdClass> */
+    protected array $extensions = [];
+
     public function __construct(
         public readonly string $name,
         public readonly Configuration $configuration,
@@ -34,6 +40,34 @@ class Server
         protected LoggerInterface $logger,
     ) {
         $this->initializeFeatureSets();
+        $this->initializeExtensions();
+    }
+
+    protected function initializeExtensions(): void
+    {
+        $enabledExtensions = $this->configuration->capabilities['extensions'] ?? [];
+        if (!\is_array($enabledExtensions)) {
+            throw new \InvalidArgumentException('capabilities.extensions must be a map of extension identifiers');
+        }
+        foreach ($enabledExtensions as $type => $settings) {
+            if (!\is_string($type) || (!\is_array($settings) && !$settings instanceof \stdClass)) {
+                throw new \InvalidArgumentException('Extension opt-ins must map extension identifiers to settings objects');
+            }
+        }
+        foreach ($this->featureSets as $featureSet) {
+            if (!$featureSet instanceof ExtensionInterface) {
+                continue;
+            }
+            $type = $featureSet->getExtensionType()->value;
+            if (!\array_key_exists($type, $enabledExtensions)) {
+                continue;
+            }
+            $settings = (object) $featureSet->getExtensionSettings();
+            if (isset($this->extensions[$type]) && (array) $this->extensions[$type] !== (array) $settings) {
+                throw new \LogicException("Conflicting settings for extension: $type");
+            }
+            $this->extensions[$type] = $settings;
+        }
     }
 
     protected function initializeFeatureSets(): void
@@ -54,7 +88,15 @@ class Server
 
     public function handleRequest(): string
     {
-        $rpcRequest = $this->getRpcRequest();
+        try {
+            $rpcRequest = $this->getRpcRequest();
+        } catch (\InvalidArgumentException $exception) {
+            $id = $this->serverContext->request->getArguments()['id'] ?? null;
+            if (!\is_int($id)) {
+                throw $exception;
+            }
+            return (new Response($id))->error($exception->getMessage(), ErrorCode::INVALID_PARAMS);
+        }
         try {
             return $this->matchAndHandleRpcRequest($rpcRequest);
         } catch (\Throwable $th) {
@@ -78,15 +120,17 @@ class Server
         $response = "";
         $response = match ($rpcRequest->method) {
             Request\DiscoverRequest::Method => $this->handleDiscover(Request\DiscoverRequest::fromJsonRPCRequest($rpcRequest)),
-            // @deprecated since MCP 2026-07-28: initialize handshake retired — use _meta + server/discover
+                // @deprecated since MCP 2026-07-28: initialize handshake retired — use _meta + server/discover
             Request\InitializeRequest::Method => $this->handleInitialize(Request\InitializeRequest::fromJsonRPCRequest($rpcRequest)),
             Request\Resources\ListRequest::Method => $this->handleResourcesList(Request\Resources\ListRequest::fromJsonRPCRequest($rpcRequest)),
             Request\Resources\Templates\ListRequest::Method => $this->handleResourcesTemplatesList(Request\Resources\Templates\ListRequest::fromJsonRPCRequest($rpcRequest)),
             Request\Resources\ReadRequest::Method => $this->handleResourcesRead(Request\Resources\ReadRequest::fromJsonRPCRequest($rpcRequest)),
+            Request\Skills\ListRequest::Method => $this->handleSkillsList(Request\Skills\ListRequest::fromJsonRPCRequest($rpcRequest)),
+            Request\Skills\GetRequest::Method => $this->handleSkillsGet(Request\Skills\GetRequest::fromJsonRPCRequest($rpcRequest)),
             Request\Tools\ListRequest::Method => $this->handleToolsList(Request\Tools\ListRequest::fromJsonRPCRequest($rpcRequest)),
             Request\Tools\CallRequest::Method => $this->handleToolsCall(Request\Tools\CallRequest::fromJsonRPCRequest($rpcRequest)),
             Request\Completion\CompleteRequest::Method => $this->handleCompletionComplete(Request\Completion\CompleteRequest::fromJsonRPCRequest($rpcRequest)),
-            // @deprecated since MCP 2026-07-28: notifications/initialized retired — no replacement needed (stateless protocol)
+                // @deprecated since MCP 2026-07-28: notifications/initialized retired — no replacement needed (stateless protocol)
             Request\Notifications\Initialized::Method => $this->handleNotification(),
             Request\Notifications\CancelledRequest::Method => $this->handleNotification(),
             default => throw new \Exception("Unknown request method: {$rpcRequest->method}")
@@ -106,7 +150,8 @@ class Server
             throw new \InvalidArgumentException("id in request is null");
         }
 
-        $response = (new Response($id))->error($throwable->getMessage(), ErrorCode::INTERNAL_ERROR);
+        $code = $throwable instanceof \InvalidArgumentException ? ErrorCode::INVALID_PARAMS : ErrorCode::INTERNAL_ERROR;
+        $response = (new Response($id))->error($throwable->getMessage(), $code);
         return $response;
     }
 
@@ -119,7 +164,68 @@ class Server
      */
     protected function handleDiscover(Request\DiscoverRequest $discoverRequest): string
     {
-        return Method\DiscoverMethod::handle($discoverRequest);
+        return Method\DiscoverMethod::handle($discoverRequest, $this->getCapabilities());
+    }
+
+    /** @return array<string, mixed> */
+    protected function getCapabilities(): array
+    {
+        $capabilities = array_replace([
+            'resources' => ['listChanged' => false, 'subscribe' => false],
+            'completions' => (object) [],
+            'tools' => (object) [],
+        ], $this->configuration->capabilities);
+        unset($capabilities['extensions']);
+        if ($this->extensions !== []) {
+            $capabilities['extensions'] = $this->extensions;
+        }
+        return $capabilities;
+    }
+
+    protected function isExtensionEnabled(SupportedExtension $type): bool
+    {
+        return isset($this->extensions[$type->value]);
+    }
+
+    protected function handleSkillsList(Request\Skills\ListRequest $request): string
+    {
+        if (!$this->isExtensionEnabled(SupportedExtension::SKILLS)) {
+            return (new Response($request->id))->error('Skills extension is not enabled', ErrorCode::METHOD_NOT_FOUND);
+        }
+        $skills = [];
+        foreach ($this->featureSets as $featureSet) {
+            if (!$featureSet instanceof SkillsFeatureSetInterface) {
+                continue;
+            }
+            foreach ($featureSet->skillsList() as $skill) {
+                if (isset($skills[$skill->uri])) {
+                    throw new \LogicException('Multiple feature sets serve skill URI: ' . $skill->uri);
+                }
+                $skills[$skill->uri] = $skill;
+            }
+        }
+        return Method\Skills\ListMethod::handle($request, array_values($skills));
+    }
+
+    protected function handleSkillsGet(Request\Skills\GetRequest $request): string
+    {
+        if (!$this->isExtensionEnabled(SupportedExtension::SKILLS)) {
+            return (new Response($request->id))->error('Skills extension is not enabled', ErrorCode::METHOD_NOT_FOUND);
+        }
+        $skill = null;
+        foreach ($this->featureSets as $featureSet) {
+            if (!$featureSet instanceof SkillsFeatureSetInterface) {
+                continue;
+            }
+            $candidate = $featureSet->skillsGet($request->uri);
+            if ($candidate !== null) {
+                if ($skill !== null) {
+                    throw new \LogicException('Multiple feature sets serve skill URI: ' . $request->uri);
+                }
+                $skill = $candidate;
+            }
+        }
+        return Method\Skills\GetMethod::handle($request, $skill);
     }
 
     /**
@@ -183,7 +289,10 @@ class Server
             $resources = [...$resources, ...$featureSet->resourcesRead($resourcesReadRequest->uri)];
         }
 
-        return Method\Resources\ReadMethod::handle($resourcesReadRequest, $resources);
+        if ($resources === []) {
+            return (new Response($resourcesReadRequest->id))->error('Unknown resource: ' . $resourcesReadRequest->uri, ErrorCode::INVALID_PARAMS);
+        }
+        return Method\Resources\ReadMethod::handle($resourcesReadRequest, $resources, 0, 'private');
     }
 
     protected function handleToolsList(Request\Tools\ListRequest $toolsListRequest): string

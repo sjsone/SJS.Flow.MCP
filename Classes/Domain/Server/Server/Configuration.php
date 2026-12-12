@@ -11,7 +11,7 @@ use SJS\Flow\MCP\Domain\Server\Server\Configuration\FeatureSet as FeatureSetConf
 class Configuration
 {
     /**
-     * @param array<mixed> $capabilities
+     * @param array<string, mixed> $capabilities
      * @param array<FeatureSetConfiguration> $featureSets
      */
     public function __construct(
@@ -48,6 +48,7 @@ class Configuration
             throw new \InvalidArgumentException("capabilities has to be an array");
         }
 
+        /** @var array<string, mixed> $capabilities */
         return new self(
             capabilities: $capabilities,
             featureSets: $featureSets,

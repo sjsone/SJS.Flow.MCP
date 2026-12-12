@@ -39,12 +39,17 @@ class Result implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $data = [
+            'resultType' => 'complete',
+            'supportedVersions' => [$this->protocolVersion],
+            'ttlMs' => 0,
+            'cacheScope' => 'private',
             "protocolVersion" => $this->protocolVersion,
             "capabilities" => $this->capabilities,
         ];
 
         if ($this->serverInfo !== null) {
             $data["serverInfo"] = $this->serverInfo;
+            $data['_meta'] = ['io.modelcontextprotocol/serverInfo' => (object) $this->serverInfo];
         }
 
         if ($this->instructions !== null) {
