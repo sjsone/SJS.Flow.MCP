@@ -77,6 +77,8 @@ class Server
         foreach ($featureSetsConfiguration as $featureSetConfiguration) {
             $featureSet = $this->objectManager->get($featureSetConfiguration->implementation);
             if (!($featureSet instanceof FeatureSetInterface)) {
+                $featureSetClassName = $featureSet::class;
+                $this->logger->warning("Feature set $featureSetClassName does not implement the FeatureSetInterface");
                 continue;
             }
             $featureSet->setServerContext($this->serverContext);
