@@ -20,6 +20,7 @@ use SJS\Flow\MCP\Extension\ExtensionInterface;
 use SJS\Flow\MCP\Extension\SupportedExtension;
 use SJS\Flow\MCP\FeatureSet\FeatureSetInterface;
 use SJS\Flow\MCP\FeatureSet\SkillsFeatureSetInterface;
+use SJS\Flow\MCP\Security\Authorization\ToolAuthorizationService;
 use SJS\Flow\MCP\Transport\JsonRPC\Request;
 
 final class SkillsTest extends TestCase
@@ -249,7 +250,7 @@ final class SkillsTest extends TestCase
             $featureSets[] = new FeatureSet((string) $index, get_class($provider), $provider->getOptions());
         }
         $capabilities ??= ['extensions' => [SupportedExtension::SKILLS->value => []]];
-        $server = new Server('test', new Configuration($capabilities, $featureSets), $context, $manager, new NullLogger());
+        $server = new Server('test', new Configuration($capabilities, $featureSets), $context, $manager, new NullLogger(), $this->createMock(ToolAuthorizationService::class));
         $this->lastResponse = $server->handleRequest();
         return json_decode($this->lastResponse, true, 512, JSON_THROW_ON_ERROR);
     }

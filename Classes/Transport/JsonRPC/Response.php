@@ -23,6 +23,9 @@ enum ErrorCode: int
     // Internal JSON-RPC error.
     case INTERNAL_ERROR = -32603;
 
+    // Server-defined authorization failure, before tool execution.
+    case ACCESS_DENIED = -32001;
+
     // // -32000 to -32099	Server error	Reserved for implementation-defined server-errors.
     // case SERVER_ERROR_MIN = -32000;
     // case SERVER_ERROR_MAX = -32099;

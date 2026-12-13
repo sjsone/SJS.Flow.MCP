@@ -14,6 +14,7 @@ use SJS\Flow\MCP\Domain\Connection\Connection;
 use SJS\Flow\MCP\Domain\Connection\ConnectionProviderInterface;
 use SJS\Flow\MCP\Domain\Connection\ServerContext;
 use SJS\Flow\MCP\Domain\Server\Server;
+use SJS\Flow\MCP\Security\Authorization\ToolAuthorizationService;
 
 #[Flow\Scope('singleton')]
 class ServerFactory
@@ -26,6 +27,9 @@ class ServerFactory
 
     #[Flow\Inject]
     protected ObjectManager $objectManager;
+
+    #[Flow\Inject]
+    protected ToolAuthorizationService $toolAuthorizationService;
 
     #[Flow\Inject]
     protected ConnectionProviderInterface $connectionProvider;
@@ -44,7 +48,8 @@ class ServerFactory
             $configuration,
             $serverContext,
             $this->objectManager,
-            $this->mcpLogger
+            $this->mcpLogger,
+            $this->toolAuthorizationService,
         );
     }
 
@@ -72,7 +77,8 @@ class ServerFactory
             Server\Configuration::fromArray($this->configuration[$name]),
             $serverContext,
             $this->objectManager,
-            $this->mcpLogger
+            $this->mcpLogger,
+            $this->toolAuthorizationService,
         );
     }
 

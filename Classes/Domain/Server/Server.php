@@ -17,6 +17,8 @@ use SJS\Flow\MCP\Extension\ExtensionInterface;
 use SJS\Flow\MCP\Extension\SupportedExtension;
 use SJS\Flow\MCP\FeatureSet\FeatureSetInterface;
 use SJS\Flow\MCP\FeatureSet\SkillsFeatureSetInterface;
+use SJS\Flow\MCP\Security\Authorization\Privilege\ToolPrivilegeSubject;
+use SJS\Flow\MCP\Security\Authorization\ToolAuthorizationService;
 use SJS\Flow\MCP\Transport\JsonRPC;
 use SJS\Flow\MCP\Transport\JsonRPC\ErrorCode;
 use SJS\Flow\MCP\Transport\JsonRPC\Response;
@@ -38,6 +40,7 @@ class Server
         public readonly ServerContext $serverContext,
         protected ObjectManager $objectManager,
         protected LoggerInterface $logger,
+        protected ToolAuthorizationService $toolAuthorizationService,
     ) {
         $this->initializeFeatureSets();
         $this->initializeExtensions();
@@ -298,18 +301,26 @@ class Server
     protected function handleToolsList(Request\Tools\ListRequest $toolsListRequest): string
     {
         $tools = [];
-        foreach ($this->featureSets as $featureSet) {
-            $tools = [...$tools, ...$featureSet->toolsList()];
+        foreach ($this->featureSets as $featureSetName => $featureSet) {
+            foreach ($featureSet->toolsList() as $tool) {
+                if ($this->isToolGranted($tool->nameWithPrefix(), (string) $featureSetName)) {
+                    $tools[] = $tool;
+                }
+            }
         }
 
-        return Method\Tools\ListMethod::handle($toolsListRequest, $tools, null);
+        return Method\Tools\ListMethod::handle($toolsListRequest, $tools, null, 0, 'private');
     }
 
     protected function handleToolsCall(Request\Tools\CallRequest $toolsCallRequest): string
     {
-        foreach ($this->featureSets as $featureSet) {
+        foreach ($this->featureSets as $featureSetName => $featureSet) {
             if (!$featureSet->hasTool($toolsCallRequest->name)) {
                 continue;
+            }
+
+            if (!$this->isToolGranted($toolsCallRequest->name, (string) $featureSetName)) {
+                return (new Response($toolsCallRequest->id))->error('Tool access denied', ErrorCode::ACCESS_DENIED);
             }
 
             $requestArguments = $toolsCallRequest->arguments;
@@ -325,5 +336,13 @@ class Server
     protected function handleNotification(): string
     {
         return "";
+    }
+
+    protected function isToolGranted(string $toolName, string $featureSetName): bool
+    {
+        return $this->toolAuthorizationService->isGranted(
+            new ToolPrivilegeSubject($toolName, $this->name, $featureSetName),
+            $this->serverContext->connection->account,
+        );
     }
 }

@@ -3,8 +3,22 @@ privilegeTargets:
     "SJS.Flow.MCP:MCPEntryPoint":
       matcher: 'method(SJS\Flow\MCP\Controller\MCPController->mcpAction())'
 
+  'SJS\Flow\MCP\Security\Authorization\Privilege\ToolPrivilege':
+    'SJS.Flow.MCP:AllTools':
+      matcher: '.*'
+
 roles:
   "Neos.Flow:Everybody":
     privileges:
+      # ABSTAIN supplies a default-deny baseline; a matching GRANT enables a tool.
+      - privilegeTarget: 'SJS.Flow.MCP:AllTools'
+        permission: ABSTAIN
       - privilegeTarget: "SJS.Flow.MCP:MCPEntryPoint"
+        permission: GRANT
+
+  'SJS.Flow.MCP:ToolUser':
+    label: 'MCP tool user'
+    description: 'Allows all MCP tools. Assign explicitly for compatibility, or define narrower grants.'
+    privileges:
+      - privilegeTarget: 'SJS.Flow.MCP:AllTools'
         permission: GRANT
