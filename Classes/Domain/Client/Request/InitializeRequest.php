@@ -20,6 +20,7 @@ class InitializeRequest
 
     public function __construct(
         public readonly int|string $id,
+        public readonly string $protocolVersion = '2025-11-25',
     ) {
     }
 
@@ -30,8 +31,11 @@ class InitializeRequest
             throw new \InvalidArgumentException("id in request is null");
         }
 
-        return new self(
-            $id
-        );
+        $protocolVersion = \is_array($request->params) ? ($request->params['protocolVersion'] ?? null) : null;
+        if (!\is_string($protocolVersion)) {
+            throw new \InvalidArgumentException('protocolVersion must be a string');
+        }
+
+        return new self($id, $protocolVersion);
     }
 }

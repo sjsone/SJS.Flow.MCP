@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SJS\Flow\MCP\Domain\Server\Method\InitializeMethod;
 
 use Neos\Flow\Annotations as Flow;
-use SJS\Flow\MCP\Domain\Protocol;
 
 /**
  * @deprecated since MCP 2026-07-28: the initialize result is replaced by
@@ -15,6 +14,12 @@ use SJS\Flow\MCP\Domain\Protocol;
 #[Flow\Proxy(false)]
 class Result implements \JsonSerializable
 {
+    public const SUPPORTED_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
+
+    public function __construct(public readonly string $protocolVersion = self::SUPPORTED_VERSIONS[0])
+    {
+    }
+
     /**
      * @return array<string,mixed>
      */
@@ -22,7 +27,7 @@ class Result implements \JsonSerializable
     {
 
         return [
-            "protocolVersion" => Protocol\Version::MCP_2026_07_28->value,
+            "protocolVersion" => $this->protocolVersion,
             "capabilities" => [
                 "resources" => [
                     "listChanged" => false,
