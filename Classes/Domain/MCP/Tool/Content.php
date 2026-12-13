@@ -69,11 +69,10 @@ class Content implements \JsonSerializable
 
     public function jsonSerialize(): mixed
     {
-        $data = [];
-
-        if (!empty($this->content)) {
-            $data["content"] = $this->content;
-        }
+        $data = [
+            'resultType' => 'complete',
+            'content' => $this->content,
+        ];
 
         if ($this->structuredContent !== null) {
             $structuredContent = $this->structuredContent;
