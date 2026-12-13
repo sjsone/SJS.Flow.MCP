@@ -13,7 +13,7 @@ class Result implements \JsonSerializable
     /**
      * @param array<Tool> $tools
      * @param null|int $ttlMs Time-to-live in milliseconds for cache control (MCP 2026-07-28)
-     * @param null|string $cacheScope Cache scope: "server" or "connection" (MCP 2026-07-28)
+     * @param null|string $cacheScope Cache scope: "public" or "private" (MCP 2026-07-28)
      */
     public function __construct(
         public readonly array $tools,
