@@ -11,7 +11,7 @@ use SJS\Flow\MCP\Transport\JsonRPC\Request;
  * Request for the server/discover RPC (MCP 2026-07-28).
  *
  * Stateless capability discovery. Clients call this to learn about the server's
- * capabilities, protocol version, and configuration without a prior handshake.
+ * capabilities, protocol version and configuration without a prior handshake.
  *
  * This is the replacement for the deprecated initialize handshake.
  */

@@ -12,7 +12,7 @@ use Neos\Flow\Annotations as Flow;
  * Result for the server/discover RPC (MCP 2026-07-28).
  *
  * Replaces the old initialize response. Returns server capabilities,
- * protocol version, and instructions as a stateless query.
+ * protocol version and instructions as a stateless query.
  */
 #[Flow\Proxy(false)]
 class Result implements \JsonSerializable
