@@ -29,19 +29,14 @@ class Result implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $data = [
+            'resultType' => 'complete',
+            'ttlMs' => $this->ttlMs ?? 0,
+            'cacheScope' => $this->cacheScope ?? 'private',
             'tools' => \array_values($this->tools)
         ];
 
         if ($this->nextCursor) {
             $data['nextCursor'] = $this->nextCursor;
-        }
-
-        if ($this->ttlMs !== null) {
-            $data['ttlMs'] = $this->ttlMs;
-        }
-
-        if ($this->cacheScope !== null) {
-            $data['cacheScope'] = $this->cacheScope;
         }
 
         return $data;
