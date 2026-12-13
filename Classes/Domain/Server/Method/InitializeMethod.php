@@ -20,6 +20,10 @@ class InitializeMethod
     public static function handle(InitializeRequest $initializeRequest): string
     {
         $response = new Response($initializeRequest->id);
-        return $response->result(new Result());
+        $version = \in_array($initializeRequest->protocolVersion, Result::SUPPORTED_VERSIONS, true)
+            ? $initializeRequest->protocolVersion
+            : Result::SUPPORTED_VERSIONS[0];
+
+        return $response->result(new Result($version));
     }
 }
