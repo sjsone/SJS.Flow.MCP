@@ -28,7 +28,7 @@ class MCPController extends ActionController
      */
     protected $supportedMediaTypes = [
         'application/json',
-        // 'text/event-stream',
+        'text/event-stream',
     ];
 
     /**
@@ -61,10 +61,15 @@ class MCPController extends ActionController
                 ->withAddedHeader("Content-Type", $contentType);
         }
 
+        // no GET SSE stream allowed
+        if ($this->request->getHttpRequest()->getMethod() === 'GET') {
+            return new Response(405, ['Allow' => 'POST']);
+        }
+
         $this->mcpLogger->info(\sprintf("Built server: %s\n", $server->name));
 
         $responseBody = $server->handleRequest();
-        $status = 200;
+        $status = $responseBody === '' ? 202 : 200;
         $contentType = "application/json";
 
         if ($this->isLegacy()) {
