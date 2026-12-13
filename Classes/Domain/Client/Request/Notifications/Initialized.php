@@ -9,7 +9,6 @@ use SJS\Flow\MCP\Transport\JsonRPC\Request;
 
 /**
  * @deprecated since MCP 2026-07-28: the initialize/initialized handshake is retired.
- *             The protocol is now stateless — no post-initialize notification is needed.
  */
 #[Flow\Proxy(false)]
 class Initialized
