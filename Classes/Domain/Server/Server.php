@@ -94,7 +94,7 @@ class Server
             $rpcRequest = $this->getRpcRequest();
         } catch (\InvalidArgumentException $exception) {
             $id = $this->serverContext->request->getArguments()['id'] ?? null;
-            if (!\is_int($id)) {
+            if (!\is_int($id) && !\is_string($id)) {
                 throw $exception;
             }
             return (new Response($id))->error($exception->getMessage(), ErrorCode::INVALID_PARAMS);

@@ -21,7 +21,7 @@ class DiscoverRequest
     public const Method = "server/discover";
 
     public function __construct(
-        public readonly ?int $id,
+        public readonly int|string|null $id,
     ) {
     }
 

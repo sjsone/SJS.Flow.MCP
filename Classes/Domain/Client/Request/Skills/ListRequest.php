@@ -13,7 +13,7 @@ class ListRequest
     public const Method = 'skills/list';
 
     public function __construct(
-        public readonly int $id,
+        public readonly int|string $id,
         public readonly ?string $cursor = null,
     ) {
     }

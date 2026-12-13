@@ -19,7 +19,7 @@ class InitializeRequest
     public const Method = "initialize";
 
     public function __construct(
-        public readonly int $id
+        public readonly int|string $id,
     ) {
     }
 

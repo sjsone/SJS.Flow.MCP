@@ -13,7 +13,7 @@ class GetRequest
     public const Method = 'skills/get';
 
     public function __construct(
-        public readonly int $id,
+        public readonly int|string $id,
         public readonly string $uri,
     ) {
     }

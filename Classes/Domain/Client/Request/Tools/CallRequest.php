@@ -16,7 +16,7 @@ class CallRequest
      * @param array<string,mixed> $arguments
      */
     public function __construct(
-        public readonly int $id,
+        public readonly int|string $id,
         public readonly string $name,
         public readonly array $arguments,
     ) {

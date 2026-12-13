@@ -33,7 +33,7 @@ enum ErrorCode: int
 class Response
 {
     public function __construct(
-        public readonly int $id
+        public readonly int|string $id
     ) {
     }
 

@@ -13,7 +13,7 @@ class ListRequest
     public const Method = "resources/templates/list";
 
     public function __construct(
-        public readonly int $id
+        public readonly int|string $id
     ) {
     }
 

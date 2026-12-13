@@ -15,7 +15,7 @@ class CompleteRequest
     public const Method = "completion/complete";
 
     public function __construct(
-        public readonly int $id,
+        public readonly int|string $id,
         public readonly Argument $argument,
         public readonly Ref $ref
     ) {

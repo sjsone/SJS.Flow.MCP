@@ -13,7 +13,7 @@ class ReadRequest
     public const Method = "resources/read";
 
     public function __construct(
-        public readonly int $id,
+        public readonly int|string $id,
         public readonly string $uri
     ) {
     }

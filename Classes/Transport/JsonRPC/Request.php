@@ -11,7 +11,7 @@ use SJS\Flow\MCP\Transport\JsonRPC\Request\Meta;
 class Request
 {
     public function __construct(
-        public readonly ?int $id,
+        public readonly int|string|null $id,
         public readonly string $method,
         public readonly mixed $params = null,
         public readonly ?Meta $meta = null,
@@ -26,8 +26,8 @@ class Request
         self::assertRequestData($data);
 
         $id = $data['id'] ?? null;
-        if ($id !== null && !\is_int($id)) {
-            throw new \InvalidArgumentException("id must be int");
+        if ($id !== null && !\is_int($id) && !\is_string($id)) {
+            throw new \InvalidArgumentException("id must be an integer or string");
         }
 
         $method = $data['method'];
