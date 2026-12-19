@@ -39,7 +39,12 @@ class Request
 
         $meta = null;
         $metaData = \is_array($params) ? ($params['_meta'] ?? $data['_meta'] ?? null) : ($data['_meta'] ?? null);
-        if (\is_array($metaData)) {
+        // _meta also carries progress tokens and extension data in earlier MCP revisions.
+        // Parse protocol metadata only when the client explicitly declares a version.
+        if (\is_array($metaData) && (
+            \array_key_exists('io.modelcontextprotocol/protocolVersion', $metaData)
+            || \array_key_exists('protocolVersion', $metaData)
+        )) {
             /** @var array<string, mixed> $metaData */
             $meta = Meta::fromArray($metaData);
         }

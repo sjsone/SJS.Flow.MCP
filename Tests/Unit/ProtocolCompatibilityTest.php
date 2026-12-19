@@ -13,9 +13,39 @@ use SJS\Flow\MCP\Domain\Connection\Connection;
 use SJS\Flow\MCP\Domain\Connection\ServerContext;
 use SJS\Flow\MCP\Domain\Server\Server;
 use SJS\Flow\MCP\Domain\Server\Server\Configuration;
+use SJS\Flow\MCP\Transport\JsonRPC\Request;
 
 final class ProtocolCompatibilityTest extends TestCase
 {
+    public function testToolListingAcceptsProgressMetadataWithoutAProtocolDeclaration(): void
+    {
+        $params = ['_meta' => ['progressToken' => 6]];
+        $response = $this->rpc('tools/list', 6, $params);
+        self::assertSame([], $response['result']['tools']);
+        self::assertSame('complete', $response['result']['resultType']);
+        $request = Request::fromArray(['jsonrpc' => '2.0', 'id' => 6, 'method' => 'tools/list', 'params' => $params]);
+        self::assertNull($request->meta);
+        self::assertSame($params, $request->params);
+    }
+
+    public function testEmptyAndExtensionMetadataDoNotRequireAProtocolVersion(): void
+    {
+        foreach ([[], ['example.com/extension' => ['enabled' => true]]] as $metadata) {
+            $response = $this->rpc('tools/list', 'tools-meta', ['_meta' => $metadata]);
+            self::assertArrayHasKey('result', $response);
+        }
+    }
+
+    public function testExplicitInvalidProtocolVersionsAreStillRejected(): void
+    {
+        foreach (['protocolVersion', 'io.modelcontextprotocol/protocolVersion'] as $key) {
+            foreach ([null, '', 42] as $version) {
+                $response = $this->rpc('tools/list', 'bad-version', ['_meta' => [$key => $version]]);
+                self::assertSame(-32602, $response['error']['code']);
+            }
+        }
+    }
+
     public function testModernDiscoveryPreservesStringRequestIds(): void
     {
         $response = $this->rpc('server/discover', 'inspector-probe');
