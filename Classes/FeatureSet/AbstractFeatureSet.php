@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SJS\Flow\MCP\FeatureSet;
 
+use Deprecated;
 use Neos\Flow\ObjectManagement\ObjectManager;
 use Psr\Log\LoggerInterface;
 use SJS\Flow\MCP\Domain\Client\Request\Completion\CompleteRequest\Argument;
@@ -44,9 +45,11 @@ abstract class AbstractFeatureSet implements FeatureSetInterface
     protected array $tools = [];
 
     /**
-     * @param class-string<Tool> $tool
+     * @template T of Tool
+     * @param class-string<T> $tool
+     * @return T instance of `$tool`
      */
-    public function addTool(string $tool): Tool
+    public function addToolAndReturnNewInstance(string $tool): Tool
     {
         if (!is_subclass_of($tool, ToolConstructor::class)) {
             throw new \Exception("Provided Tool Class '{$tool}' is not an instance of ToolConstructor");
@@ -65,6 +68,17 @@ abstract class AbstractFeatureSet implements FeatureSetInterface
         $this->tools[$toolInstance->nameWithPrefix()] = $toolInstance;
 
         return $toolInstance;
+    }
+
+    /**
+     * @deprecated use `addToolAndReturnNewInstance` instead
+     * @template T of Tool
+     * @param class-string<T> $tool
+     * @return T instance of `$tool`
+     */
+    public function addTool(string $tool): Tool
+    {
+        return $this->addToolAndReturnNewInstance($tool);
     }
 
     public function setServerContext(ServerContext $serverContext): void
