@@ -25,9 +25,16 @@ class ObjectSchema extends AbstractSchema
 
         foreach ($this->properties as $propertyName => $property) {
             if ($property->requiredInObject) {
-                $properties[] = $propertyName;
+                $this->required[] = $propertyName;
             }
         }
+        $this->required = \array_values(\array_unique($this->required));
+    }
+
+    /** @return array<string, AbstractSchema> */
+    public function getProperties(): array
+    {
+        return $this->properties;
     }
 
     /**

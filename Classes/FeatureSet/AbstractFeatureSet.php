@@ -15,6 +15,8 @@ use SJS\Flow\MCP\Domain\MCP\Tool;
 use SJS\Flow\MCP\Domain\MCP\Tool\Content;
 use SJS\Flow\MCP\Domain\MCP\ToolConstructor;
 use SJS\Flow\MCP\JsonSchema\ObjectSchema;
+use SJS\Flow\MCP\JsonSchema\AbstractSchema;
+use SJS\Flow\MCP\JsonSchema\StringSchema;
 
 #[Flow\Scope("prototype")]
 abstract class AbstractFeatureSet implements FeatureSetInterface
@@ -58,6 +60,7 @@ abstract class AbstractFeatureSet implements FeatureSetInterface
         $this->logger->debug("Added Tool: {$toolInstance->name}");
 
         $toolInstance->prefix = $this->generateToolCallPrefix();
+        $toolInstance->initialize($this->serverContext);
 
         $this->tools[$toolInstance->nameWithPrefix()] = $toolInstance;
 
@@ -118,12 +121,12 @@ abstract class AbstractFeatureSet implements FeatureSetInterface
 
     public function toolsList(): array
     {
-        return $this->tools;
+        return \array_filter($this->tools, static fn(Tool $tool): bool => $tool->isAvailable());
     }
 
     public function hasTool(string $toolName): bool
     {
-        return \array_key_exists($toolName, $this->tools);
+        return isset($this->tools[$toolName]) && $this->tools[$toolName]->isAvailable();
     }
 
     /**
@@ -153,6 +156,7 @@ abstract class AbstractFeatureSet implements FeatureSetInterface
      */
     protected function validatedArgumentsForTool(Tool $tool, array $arguments): void
     {
+        $this->validateArgumentChoices($tool->inputSchema, $arguments);
         if ($tool->inputSchema instanceof ObjectSchema) {
             $requiredKeys = \array_keys($tool->inputSchema->getRequiredProperties());
             foreach ($requiredKeys as $requiredKey) {
@@ -162,6 +166,20 @@ abstract class AbstractFeatureSet implements FeatureSetInterface
 
                 if ($arguments[$requiredKey] === null) {
                     throw new \InvalidArgumentException("Required argument is null: '$requiredKey'");
+                }
+            }
+        }
+    }
+
+    private function validateArgumentChoices(AbstractSchema $schema, mixed $value, string $path = ''): void
+    {
+        if ($schema instanceof StringSchema && $schema->getEnum() !== null && !\in_array($value, $schema->getEnum(), true)) {
+            throw new \InvalidArgumentException("Invalid value for '$path'. Choose one of the values advertised by tools/list.");
+        }
+        if ($schema instanceof ObjectSchema && \is_array($value)) {
+            foreach ($schema->getProperties() as $name => $property) {
+                if (\array_key_exists($name, $value)) {
+                    $this->validateArgumentChoices($property, $value[$name], $path === '' ? $name : "$path.$name");
                 }
             }
         }

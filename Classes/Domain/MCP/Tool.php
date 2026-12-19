@@ -8,6 +8,8 @@ use SJS\Flow\MCP\Domain\Connection\ServerContext;
 use SJS\Flow\MCP\Domain\MCP\Tool\Annotations;
 use SJS\Flow\MCP\FeatureSet\FeatureSetInterface;
 use SJS\Flow\MCP\JsonSchema\AbstractSchema;
+use SJS\Flow\MCP\JsonSchema\ObjectSchema;
+use SJS\Flow\MCP\JsonSchema\StringSchema;
 use SJS\Flow\MCP\Domain\MCP\Tool\Content as ToolContent;
 
 abstract class Tool implements \JsonSerializable
@@ -27,6 +29,36 @@ abstract class Tool implements \JsonSerializable
         public readonly ?Annotations $annotations = null,
         public readonly ?FeatureSetInterface $featureSet = null,
     ) {
+    }
+
+    /** Called after dependency injection for each server context. */
+    public function initialize(ServerContext $serverContext): void
+    {
+    }
+
+    public function isAvailable(): bool
+    {
+        if ($this->inputSchema instanceof ObjectSchema) {
+            foreach ($this->inputSchema->getRequiredProperties() as $property) {
+                if ($property instanceof StringSchema && $property->getEnum() === []) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** @param list<string> $values */
+    protected function setArgumentEnum(string $argumentName, array $values): void
+    {
+        if (!$this->inputSchema instanceof ObjectSchema) {
+            throw new \LogicException('Argument choices require an object input schema.');
+        }
+        $schema = $this->inputSchema->getProperties()[$argumentName] ?? null;
+        if (!$schema instanceof StringSchema) {
+            throw new \LogicException("Argument '$argumentName' is not a string schema.");
+        }
+        $schema->setEnum($values);
     }
 
     /**

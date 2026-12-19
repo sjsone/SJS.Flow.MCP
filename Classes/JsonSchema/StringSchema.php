@@ -23,6 +23,21 @@ class StringSchema extends AbstractSchema
         parent::__construct($description, $default);
     }
 
+    /** @param list<string> $values */
+    public function setEnum(array $values): void
+    {
+        $this->enum = \array_values(\array_unique($values));
+        \sort($this->enum, SORT_STRING);
+        if ($this->default !== null && !\in_array($this->default, $this->enum, true)) {
+            $this->default = null;
+        }
+    }
+
+    public function getEnum(): ?array
+    {
+        return $this->enum;
+    }
+
     /**
      * @return array<string,mixed>
      */
@@ -42,7 +57,12 @@ class StringSchema extends AbstractSchema
             $data['format'] = $this->format;
         }
         if ($this->enum !== null) {
-            $data['enum'] = $this->enum;
+            if ($this->enum === []) {
+                // An empty enum is invalid in draft-07. This schema accepts no value.
+                $data['not'] = new \stdClass();
+            } else {
+                $data['enum'] = $this->enum;
+            }
         }
         return $data;
     }
