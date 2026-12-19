@@ -5,3 +5,4 @@ parameters:
         - Classes
     stubFiles:
         - Stubs/ToolConstructor.stub
+        - Stubs/FeatureSetInterface.stub

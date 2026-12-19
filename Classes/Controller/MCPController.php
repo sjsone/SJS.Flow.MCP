@@ -107,7 +107,11 @@ class MCPController extends ActionController
 
     protected function isLegacy(): bool
     {
-        return str_starts_with(FLOW_VERSION_BRANCH, '8.');
+        $flowVersion = \constant('FLOW_VERSION_BRANCH');
+        if (!\is_string($flowVersion)) {
+            throw new \UnexpectedValueException('FLOW_VERSION_BRANCH must be a string.');
+        }
+        return \str_starts_with($flowVersion, '8.');
     }
 
     protected function buildServerFromRequest(): ?Server

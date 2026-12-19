@@ -33,6 +33,7 @@ class StringSchema extends AbstractSchema
         }
     }
 
+    /** @return array<mixed>|null */
     public function getEnum(): ?array
     {
         return $this->enum;
